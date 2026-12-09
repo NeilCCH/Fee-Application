@@ -174,7 +174,9 @@ def _set_cell_text(cell, text, keep_first_line_label=None):
         pPr = p._p.find(qn('w:pPr'))
         mark_rPr = pPr.find(qn('w:rPr')) if pPr is not None else None
         if mark_rPr is not None:
-            r._element.insert(0, copy.deepcopy(mark_rPr))
+            run_rPr = r._element.get_or_add_rPr()
+            for child in list(mark_rPr):
+                run_rPr.append(copy.deepcopy(child))
 
 ITEM_FONT_PT = 13
 BADGE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "templates", "badges")
@@ -195,7 +197,111 @@ def _set_item_desc(cell, desc, category):
     body = p.add_run(" " + desc)
     body.font.size = Pt(ITEM_FONT_PT)
     if mark_rPr is not None:
-        body._element.insert(0, copy.deepcopy(mark_rPr))
+        rfonts = mark_rPr.find(qn('w:rFonts'))
+        if rfonts is not None:
+            body._element.get_or_add_rPr().insert(0, copy.deepcopy(rfonts))
+
+_CM_PER_PT = 0.035278
+_CELL_PAD_CM = 0.2
+_PILL_CM = 1.4
+
+def _cell_width_cm(cell):
+    from docx.oxml.ns import qn
+    tc = cell._tc
+    tr = tc.getparent()
+    tbl = tr.getparent()
+    grid = [int(g.get(qn('w:w'))) for g in tbl.find(qn('w:tblGrid')).findall(qn('w:gridCol'))]
+    idx = 0
+    for el in tr.findall(qn('w:tc')):
+        span = 1
+        tcPr = el.find(qn('w:tcPr'))
+        if tcPr is not None:
+            gs = tcPr.find(qn('w:gridSpan'))
+            if gs is not None:
+                span = int(gs.get(qn('w:val')))
+        if el is tc:
+            return sum(grid[idx:idx + span]) / 567.0
+        idx += span
+    return None
+
+def _para_base_pt(p, default):
+    from docx.oxml.ns import qn
+    for r in p.runs:
+        if r.font.size and r.text:
+            return r.font.size.pt
+    pPr = p._p.find(qn('w:pPr'))
+    rPr = pPr.find(qn('w:rPr')) if pPr is not None else None
+    sz = rPr.find(qn('w:sz')) if rPr is not None else None
+    return int(sz.get(qn('w:val'))) / 2 if sz is not None else default
+
+def _para_exact_ls_pt(p):
+    from docx.enum.text import WD_LINE_SPACING
+    ls = p.paragraph_format.line_spacing
+    if ls is not None and hasattr(ls, 'pt') and p.paragraph_format.line_spacing_rule == WD_LINE_SPACING.EXACTLY:
+        return ls.pt
+    return None
+
+def _char_em(ch):
+    if ch.isascii() and (ch.isalnum() or ch in ".,:/-"):
+        return 0.55
+    if ch == " ":
+        return 0.3
+    return 1.0
+
+def _fit_cell(cell, row_h_cm, min_pt, reserve_cm=0.0, base_pt=None):
+    """文字超出格子時等比例縮小字形與行距（不低於 min_pt），格子尺寸與框線不動。"""
+    from docx.shared import Pt
+    from docx.oxml.ns import qn
+    import math
+    width = _cell_width_cm(cell)
+    if width is None or row_h_cm is None:
+        return
+    avail = width - _CELL_PAD_CM - reserve_cm
+    limit_pt = (row_h_cm - 0.2) / _CM_PER_PT
+    paras = [p for p in cell.paragraphs if p.text.strip()]
+    if not paras:
+        return
+    bases = {id(p._p): (base_pt or _para_base_pt(p, 16)) for p in paras}
+    exacts = {id(p._p): _para_exact_ls_pt(p) for p in paras}
+
+    def plan(f):
+        total = 0.0
+        out = []
+        for p in paras:
+            base = bases[id(p._p)]
+            pt = max(min_pt, base * f)
+            ex = exacts[id(p._p)]
+            text_cm = sum(_char_em(ch) * pt for ch in p.text) * _CM_PER_PT * 1.05
+            lines = max(1, math.ceil(text_cm / avail)) if avail > 0 else 99
+            ls = pt * 1.2
+            total += lines * ls
+            out.append((p, pt, ls))
+        return total, out
+
+    f = 1.0
+    while f > 0.3:
+        total, out = plan(f)
+        if total <= limit_pt:
+            break
+        f -= 0.02
+    for p, pt, ls in out:
+        for r in p.runs:
+            if r.text:
+                r.font.size = Pt(pt)
+        from docx.enum.text import WD_LINE_SPACING
+        p.paragraph_format.line_spacing = Pt(ls)
+        p.paragraph_format.line_spacing_rule = WD_LINE_SPACING.EXACTLY
+
+def _fit_table(t):
+    idxs, tot = _total_row_idx(t)
+    targets = [(0, 2, 0.0, 9, None), (0, 7, 0.0, 9, None), (1, 2, 0.0, 9, None), (2, 2, 0.0, 9, None),
+               (tot, 1, 0.0, 9, None), (tot, 7, 0.0, 9, None)]
+    targets += [(r, 1, _PILL_CM, 7, ITEM_FONT_PT) for r in idxs]
+    targets += [(r, 7, 0.0, 7, ITEM_FONT_PT) for r in idxs]
+    for r, c, reserve, min_pt, base in targets:
+        row = t.rows[r]
+        h = row.height.cm if row.height is not None else None
+        _fit_cell(t.cell(r, c), h, min_pt, reserve, base)
 
 def _total_row_idx(t):
     """回傳 (項次列 index list, 總計列 index)"""
@@ -341,6 +447,8 @@ def fill_word(template_docx, data, grand, outdir):
                 sectPr.addprevious(p._p)
                 break
 
+    for tb in doc.tables:
+        _fit_table(tb)
     out = os.path.join(outdir, "請款單_已填.docx")
     doc.save(out)
     return out
