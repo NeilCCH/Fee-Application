@@ -176,6 +176,7 @@ def _set_cell_text(cell, text, keep_first_line_label=None):
         if mark_rPr is not None:
             r._element.insert(0, copy.deepcopy(mark_rPr))
 
+ITEM_FONT_PT = 13
 BADGE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "templates", "badges")
 
 def _set_item_desc(cell, desc, category):
@@ -192,7 +193,7 @@ def _set_item_desc(cell, desc, category):
         badge = os.path.join(BADGE_DIR, "其他.png")
     p.add_run().add_picture(badge, height=Cm(0.5))
     body = p.add_run(" " + desc)
-    body.font.size = Pt(15)
+    body.font.size = Pt(ITEM_FONT_PT)
     if mark_rPr is not None:
         body._element.insert(0, copy.deepcopy(mark_rPr))
 
@@ -318,6 +319,9 @@ def fill_word(template_docx, data, grand, outdir):
             _set_item_desc(t.cell(r,1), it.get("說明",""), it.get("類別") or "其他")
             amt = it.get("金額","")
             _set_cell_text(t.cell(r,7), f"{int(amt):,}" if isinstance(amt,(int,float)) else str(amt))
+            from docx.shared import Pt as _Pt
+            for run in t.cell(r,7).paragraphs[0].runs:
+                run.font.size = _Pt(ITEM_FONT_PT)
         for r in idxs[need:]:  # 清掉未用列殘留的項次號
             _set_cell_text(t.cell(r,0), "")
         start_no += need
