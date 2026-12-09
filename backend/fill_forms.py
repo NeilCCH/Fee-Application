@@ -180,7 +180,7 @@ BADGE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "temp
 
 def _set_item_desc(cell, desc, category):
     """項次說明：前面放依類別的膠囊圖示，再接說明文字。"""
-    from docx.shared import Cm
+    from docx.shared import Cm, Pt
     from docx.oxml.ns import qn
     p = cell.paragraphs[0]
     for r in list(p.runs):
@@ -192,6 +192,7 @@ def _set_item_desc(cell, desc, category):
         badge = os.path.join(BADGE_DIR, "其他.png")
     p.add_run().add_picture(badge, height=Cm(0.5))
     body = p.add_run(" " + desc)
+    body.font.size = Pt(15)
     if mark_rPr is not None:
         body._element.insert(0, copy.deepcopy(mark_rPr))
 
