@@ -12,8 +12,8 @@
       },
       "round_trip_km": 104,
       "round_trip_minutes": 132,
-      "toll_nt_per_trip_type": 96,
-      "toll_basis": "臨時用戶（未申辦e-tag）牌價 96.2 取整數",
+      "toll_nt_per_trip_type": 72,
+      "toll_basis": "以台南收費截圖合計 $72.2 計",
       "map_image": "data/route_maps/高雄_台南行政中心_地圖.webp",
       "toll_image": "data/route_maps/高雄_台南行政中心_收費.png",
       "to_label": "台南",
@@ -31,11 +31,11 @@
         "address": "708臺南市安平區建平里中華西路二段317號"
       },
       "round_trip_km": 103,
-      "toll_nt_per_trip_type": 83,
+      "toll_nt_per_trip_type": 59,
       "map_image": "data/route_maps/高雄_安平_地圖.webp",
       "toll_image": "data/route_maps/高雄_安平_收費.png",
       "round_trip_minutes": 132,
-      "toll_basis": "臨時用戶（未申辦e-tag）牌價 83.2 取整數",
+      "toll_basis": "以安平收費截圖合計 $59.2 計",
       "to_label": "安平",
       "stops": [
         {
@@ -80,8 +80,8 @@
       ],
       "round_trip_km": 108,
       "round_trip_minutes": 144,
-      "toll_nt_per_trip_type": 96,
-      "toll_basis": "臨時用戶牌價，與台南行政路線相同（使用者提供）",
+      "toll_nt_per_trip_type": 72,
+      "toll_basis": "與台南相同，以台南收費截圖合計 $72.2 計",
       "map_image": "data/route_maps/高雄_台南安平_地圖.webp",
       "toll_image": null,
       "to_label": "台南、安平"
