@@ -51,13 +51,13 @@
         "address": "730臺南市新營區興業里中山路115號"
       },
       "round_trip_km": 163,
-      "toll_nt_per_trip_type": 151,
+      "toll_nt_per_trip_type": 127,
       "map_image": "data/route_maps/高雄_新營_地圖.webp",
       "toll_image": "data/route_maps/高雄_新營_收費.png",
       "one_way_km": 81.5,
       "one_way_minutes": 89,
       "note": "單程 81.5 公里（Google 地圖單去），來回 163 公里由單程×2 推算（假設回程同路線）",
-      "toll_basis": "臨時用戶（未申辦e-tag）牌價 151.2 取整數",
+      "toll_basis": "以新營收費截圖合計 $127.2 計（使用者確認）",
       "to_label": "新營",
       "stops": [
         {
@@ -104,8 +104,8 @@
       ],
       "round_trip_km": 190,
       "round_trip_minutes": 196,
-      "toll_nt_per_trip_type": 151,
-      "toll_basis": "依使用者指示以新營路線過路費計算（151 元）",
+      "toll_nt_per_trip_type": 127,
+      "toll_basis": "以新營收費截圖合計 $127.2 計（使用者確認）",
       "map_image": "data/route_maps/高雄_台南安平新營_地圖.webp",
       "toll_image": null,
       "to_label": "台南、安平、新營"
@@ -124,8 +124,8 @@
       ],
       "round_trip_km": 190,
       "round_trip_minutes": 196,
-      "toll_nt_per_trip_type": 151,
-      "toll_basis": "與三站路線相同（使用者確認），以新營過路費計算",
+      "toll_nt_per_trip_type": 127,
+      "toll_basis": "以新營收費截圖合計 $127.2 計（使用者確認）",
       "map_image": "data/route_maps/高雄_台南安平新營_地圖.webp",
       "toll_image": null,
       "to_label": "安平、新營"
@@ -144,8 +144,8 @@
       ],
       "round_trip_km": 185,
       "round_trip_minutes": 181,
-      "toll_nt_per_trip_type": 151,
-      "toll_basis": "與新營相同（使用者確認），151 元",
+      "toll_nt_per_trip_type": 127,
+      "toll_basis": "以新營收費截圖合計 $127.2 計（使用者確認）",
       "map_image": "data/route_maps/高雄_台南新營_地圖.webp",
       "toll_image": null,
       "to_label": "台南、新營"
