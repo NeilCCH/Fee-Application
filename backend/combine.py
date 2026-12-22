@@ -190,19 +190,19 @@ def generate_combined_pdf(
     docx_pdf = fill_forms.libre_convert(docx_out, "pdf", outdir)
     pdf_parts.append(docx_pdf)
 
+    for i, (map_path, toll_path) in enumerate(_route_attachments(trip_legs)):
+        map_img = Image.open(map_path).convert("RGB")
+        toll_img = Image.open(toll_path).convert("RGB") if toll_path else None
+        attach_path = os.path.join(outdir, f"_route_attachment_{i}.pdf")
+        if build_mileage_attachment(map_img, toll_img, attach_path):
+            pdf_parts.append(attach_path)
+
     if map_bytes or toll_bytes:
         map_img = to_pil_image(map_bytes, map_content_type) if map_bytes else None
         toll_img = to_pil_image(toll_bytes, toll_content_type) if toll_bytes else None
         attach_path = os.path.join(outdir, "_mileage_attachment.pdf")
         if build_mileage_attachment(map_img, toll_img, attach_path):
             pdf_parts.append(attach_path)
-    else:
-        for i, (map_path, toll_path) in enumerate(_route_attachments(trip_legs)):
-            map_img = Image.open(map_path).convert("RGB")
-            toll_img = Image.open(toll_path).convert("RGB") if toll_path else None
-            attach_path = os.path.join(outdir, f"_route_attachment_{i}.pdf")
-            if build_mileage_attachment(map_img, toll_img, attach_path):
-                pdf_parts.append(attach_path)
 
     final_path = os.path.join(outdir, "報帳資料.pdf")
     _merge_pdfs(pdf_parts, final_path)
