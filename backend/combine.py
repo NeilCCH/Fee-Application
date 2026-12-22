@@ -11,6 +11,8 @@ import os
 import re
 from typing import Any
 
+from PIL import Image
+
 import fill_forms
 from attachment import build_mileage_attachment, to_pil_image
 
@@ -43,6 +45,50 @@ def _leg_to_row(leg: dict[str, Any]) -> dict[str, Any]:
         if v not in ("", None):
             row[k] = v
     return row
+
+
+ROUTE_MAP_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "route_maps")
+_ROUTE_FILES = {
+    "新營": ("高雄_新營_地圖.webp", "高雄_新營_收費.png"),
+    "台南": ("高雄_台南行政中心_地圖.webp", "高雄_台南行政中心_收費.png"),
+    "安平": ("高雄_安平_地圖.webp", "高雄_安平_收費.png"),
+    "屏東林園": ("高雄_屏東林園_地圖.webp", None),
+    "林園": ("高雄_林園_地圖.webp", None),
+    "屏東": ("高雄_屏東_地圖.webp", None),
+}
+
+
+def _route_key(loc_to: str) -> str | None:
+    """台南＋安平算台南；只要有到新營就算新營；林園、屏東不需要收費圖。"""
+    if "新營" in loc_to:
+        return "新營"
+    if "屏東" in loc_to and "林園" in loc_to:
+        return "屏東林園"
+    if "林園" in loc_to:
+        return "林園"
+    if "台南" in loc_to:
+        return "台南"
+    if "安平" in loc_to:
+        return "安平"
+    if "屏東" in loc_to:
+        return "屏東"
+    return None
+
+
+def _route_attachments(trip_legs: list[dict]) -> list[tuple[str, str | None]]:
+    keys: list[str] = []
+    for leg in trip_legs:
+        key = _route_key(str(leg.get("loc_to") or ""))
+        if key and key not in keys:
+            keys.append(key)
+    out = []
+    for key in keys:
+        map_name, toll_name = _ROUTE_FILES[key]
+        map_path = os.path.join(ROUTE_MAP_DIR, map_name)
+        toll_path = os.path.join(ROUTE_MAP_DIR, toll_name) if toll_name else None
+        if os.path.exists(map_path):
+            out.append((map_path, toll_path if toll_path and os.path.exists(toll_path) else None))
+    return out
 
 
 def sort_selection(trip_legs: list[dict], expense_items: list[dict]) -> tuple[list[dict], list[dict]]:
@@ -150,6 +196,13 @@ def generate_combined_pdf(
         attach_path = os.path.join(outdir, "_mileage_attachment.pdf")
         if build_mileage_attachment(map_img, toll_img, attach_path):
             pdf_parts.append(attach_path)
+    else:
+        for i, (map_path, toll_path) in enumerate(_route_attachments(trip_legs)):
+            map_img = Image.open(map_path).convert("RGB")
+            toll_img = Image.open(toll_path).convert("RGB") if toll_path else None
+            attach_path = os.path.join(outdir, f"_route_attachment_{i}.pdf")
+            if build_mileage_attachment(map_img, toll_img, attach_path):
+                pdf_parts.append(attach_path)
 
     final_path = os.path.join(outdir, "報帳資料.pdf")
     _merge_pdfs(pdf_parts, final_path)
