@@ -33,6 +33,44 @@ def roc_slash(s):
         return s
 
 # ---------- Excel ----------
+def _fit_xls_text(ws, coords):
+    """文字寫不下的格子：開啟自動換行，並把所在列拉高到能完整顯示（只增不減）。"""
+    import math
+    from copy import copy
+    from openpyxl.utils import column_index_from_string, get_column_letter
+
+    def cell_width_units(cell):
+        for rng in ws.merged_cells.ranges:
+            if cell.coordinate in rng:
+                cols = range(rng.min_col, rng.max_col + 1)
+                break
+        else:
+            cols = [cell.column]
+        total = 0.0
+        for c in cols:
+            w = ws.column_dimensions[get_column_letter(c)].width
+            total += w if w else 8.43
+        return total
+
+    for coord in coords:
+        cell = ws[coord]
+        if cell.value in (None, ""):
+            continue
+        text = str(cell.value)
+        size = cell.font.sz or 10
+        units = sum((2.0 if ord(ch) > 0x2E7F else 1.0) for ch in text) * size / 11.0
+        avail = max(cell_width_units(cell) - 1.0, 1.0)
+        lines = max(1, math.ceil(units / avail))
+        if lines > 1:
+            al = copy(cell.alignment)
+            al.wrap_text = True
+            cell.alignment = al
+            need = lines * size * 1.35 + 3
+            cur = ws.row_dimensions[cell.row].height or 15
+            if need > cur:
+                ws.row_dimensions[cell.row].height = need
+
+
 def fill_excel(template_xls, data, outdir):
     import openpyxl
     xlsx_tpl = libre_convert(template_xls, "xlsx", outdir)
@@ -88,6 +126,11 @@ def fill_excel(template_xls, data, outdir):
     ws["O21"] = grand - adv                  # 應(收)付旅費
     if data.get("備註"):
         ws["A20"] = "備註說明：" + data["備註"]
+
+    text_cells = ["A5", "H5", "L5", "P5", "C6", "J6", "C7", "E7", "H7", "J7", "M7", "O7", "A20"]
+    for r in range(start_row, start_row + used):
+        text_cells += [f"A{r}", f"B{r}", f"C{r}", f"D{r}", f"P{r}"]
+    _fit_xls_text(ws, text_cells)
 
     out_xlsx = os.path.join(outdir, "出差旅費報告表_已填.xlsx")
     wb.save(out_xlsx)
