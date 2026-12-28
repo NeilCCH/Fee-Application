@@ -43,6 +43,14 @@ APP 自己的 favicon（瀏覽器分頁圖示，跟官方表單上的公司 logo
 
 Render 服務已設定 Auto-Deploy，推送到 `claude/expense-app-step-1-krt6pg` 後會自動部署。Dockerfile 會一併打包 `backend/`、`frontend/`、`templates/` 與 `data/`。
 
+## 出差旅費報告表的字級與換行
+
+- 表頭（出差人姓名、部門、職稱、申請日期等）與下方合計區的文字已放大，標題維持單行，寬度不夠時自動縮小，不換行、不切字。
+- 下方填寫的明細列字級加大 2 點。
+- 地點、摘要等寫不下的格子會自動換行，該列列高自動拉高。
+- 含換行的標籤（出差事由、出差地點、備註說明）保留範本原字級。
+- 以上版面由 `backend/fill_forms.py` 的 `fill_excel` 處理，這個大小已經確認。
+
 ## 加到主畫面／安裝成 App
 
 `frontend/manifest.json` + `icon-192.png`／`icon-512.png` 讓手機瀏覽器（iOS Safari「加入主畫面」、Android Chrome「安裝應用程式」）跟桌機瀏覽器網址列都會出現安裝選項，開啟後會像 App 一樣全螢幕、有自己的圖示，不會看到瀏覽器網址列。圖示沿用 `favicon.png`（皇冠 GO 圖示）放大／縮小產生。
