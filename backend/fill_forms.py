@@ -33,6 +33,65 @@ def roc_slash(s):
         return s
 
 # ---------- Excel ----------
+def _xls_cell_width_units(ws, cell):
+    from openpyxl.utils import get_column_letter
+    for rng in ws.merged_cells.ranges:
+        if cell.coordinate in rng:
+            cols = range(rng.min_col, rng.max_col + 1)
+            break
+    else:
+        cols = [cell.column]
+    total = 0.0
+    for c in cols:
+        w = ws.column_dimensions[get_column_letter(c)].width
+        total += w if w else 8.43
+    return total
+
+
+def _enlarge_xls_rows(ws, rows, extra_pt, min_pt=8):
+    """表頭與合計區的文字放大；標題不換行，寬度不夠就縮到單行放得下為止。"""
+    from copy import copy
+    for r in rows:
+        for c in range(1, 17):
+            cell = ws.cell(row=r, column=c)
+            if cell.value in (None, ""):
+                continue
+            text = str(cell.value)
+            if "\n" in text or cell.coordinate == "A20":
+                continue
+            base = cell.font.sz or 10
+            avail = max(_xls_cell_width_units(ws, cell) - 1.0, 1.0)
+            size = base + extra_pt
+            while size > min_pt:
+                units = sum((2.0 if ord(ch) > 0x2E7F else 1.0) for ch in text) * size / 11.0
+                if units <= avail:
+                    break
+                size -= 0.5
+            f = copy(cell.font)
+            f.sz = size
+            cell.font = f
+            al = copy(cell.alignment)
+            al.wrap_text = False
+            cell.alignment = al
+            need = size * 1.6 + 4
+            cur = ws.row_dimensions[r].height or 15
+            if need > cur:
+                ws.row_dimensions[r].height = need
+
+
+def _enlarge_xls_values(ws, rows, extra_pt):
+    """下方填寫的資料列字稍微加大（文字仍由換行機制處理）。"""
+    from copy import copy
+    for r in rows:
+        for c in range(1, 17):
+            cell = ws.cell(row=r, column=c)
+            if cell.value in (None, ""):
+                continue
+            f = copy(cell.font)
+            f.sz = (cell.font.sz or 10) + extra_pt
+            cell.font = f
+
+
 def _fit_xls_text(ws, coords):
     """文字寫不下的格子：開啟自動換行，並把所在列拉高到能完整顯示（只增不減）。"""
     import math
@@ -130,6 +189,8 @@ def fill_excel(template_xls, data, outdir):
     text_cells = ["A5", "H5", "L5", "P5", "C6", "J6", "C7", "E7", "H7", "J7", "M7", "O7", "A20"]
     for r in range(start_row, start_row + used):
         text_cells += [f"A{r}", f"B{r}", f"C{r}", f"D{r}", f"P{r}"]
+    _enlarge_xls_rows(ws, [5, 6, 7, 19, 20, 21], extra_pt=6)
+    _enlarge_xls_values(ws, list(range(start_row, start_row + used)), extra_pt=2)
     _fit_xls_text(ws, text_cells)
 
     out_xlsx = os.path.join(outdir, "出差旅費報告表_已填.xlsx")
